@@ -1,0 +1,59 @@
+# ppt-lab-illustration
+
+用 PowerPoint 原生形状画实验室仪器伪 3D 示意图的 AI Skill：粉末堆、预混桶、V 型混料机、冷压机、马弗炉、试样等部件都是参数化函数，拼出来的流程图是**逐个形状可编辑**的 `.pptx`，不是一张贴死的图片。
+
+> An AI skill that draws laboratory instrument pseudo-3D illustrations (process flows, apparatus schematics) as native editable PowerPoint files, built from python-pptx shapes with gradient fills.
+
+## 效果示例
+
+原料粉末 → 预混 → V 型混料 → 冷压 → 烧结 → 试样，一页流程图：
+
+![process flow example](examples/process_flow.png)
+
+## 它是怎么工作的
+
+- `SKILL.md` 是给 AI 助手读的入口说明：什么时候用、输入输出、工作流程（拆解仪器 → 选部件 → 拼装 → 渲染预览 → 看图自检 → 交付 PPTX + PNG）。
+- `scripts/components.py` 是部件库：每个仪器一个函数 `component(slide, x, y, w, h, ...)`，坐标单位英寸。
+- `scripts/style.py` 是配色、字体和渐变/阴影/虚线的 DrawingML 工具函数（python-pptx 没有渐变 API，这里手写 XML 实现）。
+- 伪 3D 靠三招：圆柱体横向渐变（左浅右深）、顶面浅色椭圆高光、仪器脚下的地面投影。
+
+## 快速开始
+
+```bash
+pip install -r requirements.txt
+python examples/example_process_flow.py   # 生成 examples/process_flow.pptx 和 PNG 预览
+python tests/test_components.py           # 冒烟测试
+```
+
+PNG 预览需要系统装有 LibreOffice（`soffice`）；没有也能正常生成 PPTX，只是跳过预览。
+
+在 AI 助手中把本文件夹作为 Skill 导入，然后直接描述需求即可，例如：
+
+> 用 ppt-lab-illustration 画一张流程图：Cu、Sn、Si 粉末预混 30 min，V 型混料 8 h，650 MPa 冷压，950 °C 烧结 2 h，最后是圆片试样。
+
+## 目录结构
+
+```
+ppt-lab-illustration/
+├── SKILL.md                  # AI 入口说明
+├── skill.yaml                # Skill 元数据
+├── scripts/
+│   ├── components.py         # 参数化仪器部件库
+│   ├── style.py              # 配色 / 字体 / 渐变阴影工具
+│   └── render_preview.py     # PPTX -> PNG 预览（LibreOffice）
+├── examples/
+│   └── example_process_flow.py
+├── references/
+│   ├── style-guide.md        # 风格规范与 QA 清单
+│   └── component-catalog.md  # 部件目录与规划
+└── tests/
+    └── test_components.py
+```
+
+## 已有部件
+
+粉末堆（Cu/Sn/Si/C/Al/Fe 配色）、圆片试样、预混桶、V 型混料机、冷压机、马弗炉、流程箭头、虚线分组框、文字标注。规划中的部件见 `references/component-catalog.md`。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。

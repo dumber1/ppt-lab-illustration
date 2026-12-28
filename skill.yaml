@@ -1,0 +1,5 @@
+name: "ppt_lab_illustration"
+title: "PPT Lab Illustration"
+description: "Draw laboratory instrument pseudo-3D illustrations and process flows as native editable PowerPoint files from python-pptx shapes with gradient fills."
+category: "Work and knowledge"
+include_in_prompt: false
