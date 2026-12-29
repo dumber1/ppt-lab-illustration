@@ -44,7 +44,7 @@ controls need to be read at enlargement and the source supports them.
 - Trace visible cables along their supported route with a stroked curve.
   For transparent material, keep the visible rim, show only the structures
   supported by the photo, and use a restrained translucent fill where the
-  authoring format supports it. The example renderer accepts opaque RGB colors.
+  authoring format supports it. Use fill opacity and an opaque rim for scene-based glass.
 - Omit incidental branding and unreadable screen text by default. Keep a logo
   only when requested and supplied by the user. Render a control display as
   blank or as a clear schematic when its reading is uncertain. Include
@@ -71,6 +71,16 @@ to confirm editability and the absence of picture objects. If the assistant
 cannot see images, it can build and check the file structure, then share the
 PNG for the user to inspect.
 
-See the [reproducible open-lid equipment example](../examples/equipment-redraw/open-lid/README.md)
-for a source photo, an analysis record, editable geometry data, and a build
-command.
+### Photo comparison checklist
+
+- [ ] After scaling to the same height, the overall width and silhouette match the source.
+- [ ] Mark and compare the main anchors in both views: hinges, opening, panel, supports, and contact points.
+- [ ] Confirm the number and relative exposure of visible assemblies; do not give hidden parts more exposure than in the photo.
+- [ ] Check that omitted labels, reflections, or fasteners do not change interpretation.
+- [ ] Open the selection pane or inspect the native slide tree and check meaningful names, independent subgroups, and the absence of rasterized illustration parts.
+
+Use the [geometry primitives](redraw-primitives.md) for recurring forms and custom
+paths for device-specific silhouettes. Compare the [reproducible muffle furnace](../examples/equipment-redraw/muffle-furnace/README.md)
+for layered flat panels with the [reproducible open-lid equipment example](../examples/equipment-redraw/open-lid/README.md)
+for a curved cover, a turntable, and overlapping cylindrical vessels. Both include a
+source photo, analysis, editable geometry, and a build command.

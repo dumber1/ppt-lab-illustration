@@ -7,15 +7,15 @@ from itertools import count
 from pathlib import Path
 from types import SimpleNamespace
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.oxml.xmlchemy import OxmlElement
 
 EMU_PER_PIXEL = 11430
 PREVIEW_SCALE = 3
-PATH_TOKEN = re.compile(r"[MLCZ]|-?\d+(?:\.\d+)?")
-PATH_COMMANDS = {"M": (1, "moveTo"), "L": (1, "lnTo"), "C": (3, "cubicBezTo"), "Z": (0, "close")}
+PATH_TOKEN = re.compile(r"[MLCQZ]|-?\d+(?:\.\d+)?")
+PATH_COMMANDS = {"M": (1, "moveTo"), "L": (1, "lnTo"), "C": (3, "cubicBezTo"), "Q": (2, "quadBezTo"), "Z": (0, "close")}
 
 
 def bounds(points):
@@ -67,8 +67,17 @@ def load_node(spec):
     for color in (fill, stroke):
         if color and not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
             raise ValueError(f"Use an RGB hex color: {name}")
+    opacity = spec.get("opacity", 1)
+    if not 0 < opacity <= 1:
+        raise ValueError(f"Fill opacity must be in (0, 1]: {name}")
     commands = None
-    if "ellipse" in spec:
+    text = spec.get("text")
+    if text is not None:
+        left, top, width, height = spec["box"]
+        if not isinstance(text, str) or not text or "\n" in text or width <= 0 or height <= 0:
+            raise ValueError(f"Expected a single line of text in a positive box: {name}")
+        extent = left, top, left + width, top + height
+    elif "ellipse" in spec:
         left, top, width, height = spec["ellipse"]
         if width <= 0 or height <= 0:
             raise ValueError(f"Invalid ellipse dimensions: {name}")
@@ -81,7 +90,8 @@ def load_node(spec):
         raise ValueError(f"Stroke width must be positive: {name}")
     return SimpleNamespace(
         name=name, box=extent, children=None, commands=commands,
-        fill=fill, stroke=stroke, stroke_width=stroke_width,
+        fill=fill, stroke=stroke, stroke_width=stroke_width, opacity=opacity,
+        text=text, text_size=spec.get("size", 12), font=spec.get("font", "Arial"),
     )
 
 
@@ -94,9 +104,11 @@ def element(parent, tag, **attrs):
     return child
 
 
-def color_fill(parent, color):
+def color_fill(parent, color, opacity=1):
     if color:
-        element(element(parent, "a:solidFill"), "a:srgbClr", val=color[1:].upper())
+        rgb = element(element(parent, "a:solidFill"), "a:srgbClr", val=color[1:].upper())
+        if opacity < 1:
+            element(rgb, "a:alpha", val=round(opacity * 100000))
     else:
         element(parent, "a:noFill")
 
@@ -132,10 +144,23 @@ def add_native_node(parent, node, ids):
     shape = element(parent, "p:sp")
     native = element(shape, "p:nvSpPr")
     element(native, "p:cNvPr", id=next(ids), name=node.name)
-    element(native, "p:cNvSpPr")
+    element(native, "p:cNvSpPr", **({"txBox": 1} if node.text is not None else {}))
     element(native, "p:nvPr")
     props = element(shape, "p:spPr")
     width, height = transform(props, node.box)
+    if node.text is not None:
+        element(element(props, "a:prstGeom", prst="rect"), "a:avLst")
+        color_fill(props, None)
+        body = element(shape, "p:txBody")
+        element(body, "a:bodyPr", lIns=0, tIns=0, rIns=0, bIns=0, wrap="none")
+        element(body, "a:lstStyle")
+        run = element(element(body, "a:p"), "a:r")
+        style = element(run, "a:rPr", sz=round(node.text_size * 90))
+        color_fill(style, node.fill, node.opacity)
+        element(style, "a:latin", typeface=node.font)
+        element(style, "a:ea", typeface=node.font)
+        element(run, "a:t").text = node.text
+        return
     if node.commands is None:
         element(element(props, "a:prstGeom", prst="ellipse"), "a:avLst")
     else:
@@ -151,7 +176,7 @@ def add_native_node(parent, node, ids):
             segment = element(path, f"a:{PATH_COMMANDS[command][1]}")
             for x, y in points:
                 element(segment, "a:pt", x=emu(x) - left, y=emu(y) - top)
-    color_fill(props, node.fill)
+    color_fill(props, node.fill, node.opacity)
     if node.stroke:
         line = element(props, "a:ln", w=emu(node.stroke_width), cap="rnd")
         color_fill(line, node.stroke)
@@ -175,7 +200,12 @@ def draw_pptx(canvas, nodes, output):
 
 
 def sample_curve(start, controls):
-    first, second, end = controls
+    if len(controls) == 2:
+        control, end = controls
+        first = tuple(a + (b-a)*2/3 for a,b in zip(start,control))
+        second = tuple(a + (b-a)*2/3 for a,b in zip(end,control))
+    else:
+        first, second, end = controls
     for step in range(1, 33):
         t = step / 32
         u = 1 - t
@@ -190,7 +220,7 @@ def preview_points(commands):
     for command, coords in commands:
         if command in ("M", "L"):
             points.extend(coords)
-        elif command == "C":
+        elif command in ("C", "Q"):
             points.extend(sample_curve(points[-1], coords))
         else:
             points.append(points[0])
@@ -202,6 +232,19 @@ def draw_preview_node(draw, node):
         for child in node.children:
             draw_preview_node(draw, child)
         return
+    fill = (*ImageColor.getrgb(node.fill), round(255 * node.opacity)) if node.fill else None
+    if node.text is not None:
+        size = max(1, round(PREVIEW_SCALE * node.text_size))
+        try:
+            font = ImageFont.truetype(node.font, size)
+        except OSError:
+            try:
+                font = ImageFont.load_default(size=size)
+            except TypeError:
+                font = ImageFont.load_default()
+        draw.text(tuple(round(v * PREVIEW_SCALE) for v in node.box[:2]),
+                  node.text, font=font, fill=fill, anchor="lt")
+        return
     width = max(1, round(node.stroke_width * PREVIEW_SCALE))
     if node.commands is None:
         # Pillow strokes ellipses inward. Expand by half the stroke for a centered outline.
@@ -211,11 +254,11 @@ def draw_preview_node(draw, node):
                 box[0] - width // 2, box[1] - width // 2,
                 box[2] + width // 2, box[3] + width // 2,
             ]
-        draw.ellipse(box, fill=node.fill, outline=node.stroke, width=width)
+        draw.ellipse(box, fill=fill, outline=node.stroke, width=width)
         return
     points = preview_points(node.commands)
     if node.fill:
-        draw.polygon(points, fill=node.fill)
+        draw.polygon(points, fill=fill)
     if node.stroke:
         if node.fill and points[0] != points[-1]:
             points.append(points[0])
@@ -227,7 +270,7 @@ def draw_preview_node(draw, node):
 
 def draw_png(canvas, nodes, output):
     image = Image.new("RGB", tuple(side * PREVIEW_SCALE for side in canvas), "#FFFFFF")
-    draw = ImageDraw.Draw(image)
+    draw = ImageDraw.Draw(image, "RGBA")
     for node in nodes:
         draw_preview_node(draw, node)
     image.resize(canvas, Image.Resampling.LANCZOS).save(output)
