@@ -135,7 +135,8 @@ def glass(name, box, *, opacity=.28, fill="#CEDFE6", outline="#7897A6"):
     return rounded_panel(name, box, 6, fill=fill, stroke=outline, opacity=opacity)
 
 
-def callout(name, route, text_box, value, *, color="#334D59"):
+def callout(name, route, text_box, value, *, color="#334D59", size=12, leader_width=1):
     x,y = route[0][1]
     return named_group(name, ellipse("Anchor", (x-1.8,y-1.8,3.6,3.6), color),
-                       tubing("Leader",route,color=color,width=1), label("Label",text_box,value,color=color))
+                       tubing("Leader",route,color=color,width=leader_width),
+                       label("Label",text_box,value,color=color,size=size))

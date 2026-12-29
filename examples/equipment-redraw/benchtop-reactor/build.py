@@ -9,20 +9,24 @@ ROOT = EXAMPLE.parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from redraw_primitives import (
-    cylinder_3d, ellipse, freeform, named_group, rounded_panel, screen, tubing,
+    callout, cylinder_3d, ellipse, freeform, label, named_group, rounded_panel, tubing,
 )
-from render_equipment_redraw import build
+from render_equipment_redraw import build, draw_png, load_node
 
 
 def surface(name, fill, *segments):
-    return freeform(name, segments, fill=fill)
+    outlines = {"Rounded front wall": 1.9, "Side face": 1.9,
+                "Upper module front": 1.65, "Red outer sleeve": 1.25}
+    width = outlines.get(name)
+    return freeform(name, segments, fill=fill, stroke="#536367" if width else None,
+                    width=width or 1)
 
 
 def tube(name, color, width, *segments):
     return tubing(name, segments, color=color, width=width)
 
 
-def reactor():
+def reactor_subject():
     navy, red, cream = "#394955", "#A9433C", "#DBE2DA"
     # Work from the photo's 500 x 667 coordinates. Rear tubing is under the main hardware.
     rear = named_group("Rear tubing and drive lead",
@@ -88,11 +92,13 @@ def reactor():
                 ("Q",(375,234),(374,245)),("L",(374,297)),("Q",(374,308),(363,307)),
                 ("L",(302,294)),("Q",(288,292),(289,279)),("L",(291,243)),
                 ("Q",(292,232),(299,231)),("Z",)),
-        screen("Module display",(310,253,30,19),fill="#B8C7C5"),
-        *[rounded_panel(f"Socket {i+1}",(409-3*i,341+52*i,38,35),9,fill="#E2E7E2")
-          for i in range(4)],
-        *[rounded_panel(f"Port {i+1}",(282,326+17*i,28,10),4,fill="#455665")
-          for i in range(5)])
+        rounded_panel("Observed face fitting",(310,257,27,20),3,fill="#B8C7C5"),
+        *[rounded_panel(f"Socket {i+1}",(x,y,w,h),min(w,h)*.22,fill="#E2E7E2",stroke="#8C9C9D")
+          for i,(x,y,w,h) in enumerate(((411,341,39,35),(403,395,37,32),(399,451,39,37)))],
+        named_group("Side ports",
+          *[rounded_panel(f"Visible port {i+1}",(x,y,w,h),3,fill="#455665")
+            for i,(x,y,w,h) in enumerate(((287,321,32,11),(283,341,30,11),(280,359,29,12),
+                                           (278,378,27,11),(274,396,26,10))) ]))
     bottle = named_group("Visible side bottle",
         cylinder_3d("Bottle",(211,349,40,51),12,("#E9EEEB","#B8C9C8","#8DA5A6")),
         cylinder_3d("Red cap",(214,338,32,19),8,("#C36A5A","#A94840","#88382F")))
@@ -109,8 +115,29 @@ def reactor():
              ("C",(261,383),(266,383),(284,382))),
         tube("Right pale cable","#DCE3DB",3,("M",(430,435)),
              ("C",(419,474),(421,522),(456,552))))
-    return {"version":1, "canvas":[500,667],
-            "shapes":[tray,rear,vessel,drive,control,bottle,foreground]}
+    return [tray,rear,vessel,drive,control,bottle,foreground]
+
+
+def annotate(name, points, box):
+    route = [("M", points[0]), *(("L", point) for point in points[1:])]
+    return callout(name, route, box, name, size=21, leader_width=.95)
+
+
+def reactor():
+    return {
+        "version": 1, "canvas": [635, 667],
+        "shapes": [
+            *reactor_subject(),
+            named_group("Figure annotations",
+                annotate("Drive housing", [(145,211),(146,144),(155,125)], (16,96,150,28)),
+                annotate("Tubing", [(95,322),(81,310),(73,310)], (6,294,66,29)),
+                annotate("Controller", [(424,252),(462,218),(488,218)], (494,203,135,28)),
+                annotate("Side ports", [(300,367),(360,385),(487,385)], (494,370,130,29)),
+                annotate("Vessel", [(190,442),(208,507),(272,569),(286,569)], (292,554,108,28)),
+                annotate("Catch tray", [(118,559),(96,582),(90,586)], (6,592,120,29)),
+                label("Figure title",(270,618,345,35),"Benchtop reactor",size=28)),
+        ],
+    }
 
 
 if __name__ == "__main__":
@@ -120,3 +147,6 @@ if __name__ == "__main__":
     path.write_text(json.dumps(reactor(), ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     for artifact in build(path, out):
         print(artifact)
+
+    # Keep the silhouette check on the original photo canvas, free of annotation marks.
+    draw_png((500, 667), [load_node(node) for node in reactor_subject()], out / "subject.png")
