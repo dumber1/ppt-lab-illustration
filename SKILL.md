@@ -41,7 +41,7 @@ figure needs a redrawn instrument, a cutaway, or a testing inset.
 
 ### 1. Equipment redraw from a photo or image
 
-Use the [equipment-redraw module](modules/equipment-redraw.md) for photo-based drawings. Show the original and redraw together and obtain approval before building native PowerPoint geometry.
+Use the [equipment-redraw module](modules/equipment-redraw.md) for photo-based drawings. Follow the module’s side-by-side review and approval workflow before finalizing the editable PowerPoint.
 
 ### 2. Equipment principle and experimental setup
 
