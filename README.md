@@ -27,11 +27,13 @@ python examples/example_process_flow.py   # 生成 examples/process_flow.pptx �
 python tests/test_components.py           # 冒烟测试
 ```
 
-PNG 预览需要系统装有 LibreOffice（`soffice`）；没有也能正常生成 PPTX，只是跳过预览。
+旧版流程图的幻灯片渲染需要 LibreOffice（`soffice`）。照片重绘可直接从形状数据生成 PNG 预览和可编辑 PPT，无需 LibreOffice。
 
 在 AI 助手中把本文件夹作为 Skill 导入，然后直接描述需求即可，例如：
 
-> 用 ppt-lab-illustration 画一张流程图：Cu、Sn、Si 粉末预混 30 min，V 型混料 8 h，650 MPa 冷压，950 °C 烧结 2 h，最后是圆片试样。
+> 请根据我上传的设备照片重绘一张圆润风格的伪 3D 插图。保留拍摄视角、可见部件和连接关系，先提供原照与重绘对比，确认后生成可逐部件编辑的 PPT。
+
+> 请按我提供的实验步骤绘制 Cu–石墨块体制备流程。依次展示称粉、混粉、球磨、SPS 烧结和块体试样，只标注我已确认的工艺参数。
 
 ## 目录结构
 
