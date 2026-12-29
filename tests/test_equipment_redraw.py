@@ -1,0 +1,145 @@
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from zipfile import ZipFile
+
+from PIL import Image
+from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.oxml.ns import qn
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from components import muffle_furnace
+from render_equipment_redraw import build
+from redraw_primitives import (
+    box_3d, button, callout, caster, control_panel, cylinder_3d, glass,
+    handle, knob, named_group, screen, tubing,
+)
+
+SCENE = ROOT / "examples" / "equipment-redraw" / "open-lid" / "scene.json"
+GROUPS = ["机座", "翻盖", "转盘", "后左罐及夹具", "后右罐及夹具", "前左罐及夹具", "前右罐及夹具"]
+
+
+def leaves(shapes):
+    for shape in shapes:
+        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            yield from leaves(shape.shapes)
+        else:
+            yield shape
+
+
+class EquipmentRedrawTest(unittest.TestCase):
+    def test_build_and_edit_native_groups(self):
+        with tempfile.TemporaryDirectory() as work:
+            pptx, png = build(SCENE, Path(work) / "first")
+            pptx_repeat, png_repeat = build(SCENE, Path(work) / "second")
+            self.assertEqual(hashlib.sha256(png.read_bytes()).digest(),
+                             hashlib.sha256(png_repeat.read_bytes()).digest())
+            with Image.open(png) as preview:
+                self.assertEqual(preview.size, (800, 800))
+                self.assertIsNotNone(preview.getbbox())
+                self.assertLess(min(lo for lo, _ in preview.getextrema()), 150)
+            with ZipFile(pptx) as deck_zip, ZipFile(pptx_repeat) as repeat_zip:
+                name = "ppt/slides/slide1.xml"
+                self.assertEqual(deck_zip.read(name), repeat_zip.read(name))
+                self.assertNotIn(b"<p:pic>", deck_zip.read(name))
+                self.assertFalse(any(entry.startswith("ppt/media/") for entry in deck_zip.namelist()))
+
+            deck = Presentation(pptx)
+            slide = deck.slides[0]
+            groups = [shape for shape in slide.shapes if shape.shape_type == MSO_SHAPE_TYPE.GROUP]
+            self.assertEqual([group.name for group in groups], GROUPS)
+            self.assertEqual(len(list(leaves(slide.shapes))), 176)
+            self.assertGreater(sum(len(list(shape._element.iter(qn("a:cubicBezTo"))))
+                                   for shape in leaves(slide.shapes)), 0)
+            for shape in leaves(slide.shapes):
+                self.assertIn(shape.shape_type, (MSO_SHAPE_TYPE.AUTO_SHAPE, MSO_SHAPE_TYPE.FREEFORM))
+                self.assertGreaterEqual(shape.left, 0)
+                self.assertGreaterEqual(shape.top, 0)
+                self.assertLessEqual(shape.left + shape.width, deck.slide_width)
+                self.assertLessEqual(shape.top + shape.height, deck.slide_height)
+            for group in groups[3:]:
+                self.assertEqual([s.name for s in group.shapes if s.shape_type == MSO_SHAPE_TYPE.GROUP],
+                                 ["罐体与罐盖", "夹具与压紧机构"])
+
+            # Edit a leaf within each group and verify that its parent and siblings survive.
+            edited = Path(work) / "edited.pptx"
+            for index, group in enumerate(groups):
+                parts = list(leaves(group.shapes))
+                self.assertGreater(len(parts), 1)
+                parts[0].name = f"edited-part-{index}"
+                parts[0].left += 120
+            deck.save(edited)
+            result = Presentation(edited)
+            edited_groups = [s for s in result.slides[0].shapes if s.shape_type == MSO_SHAPE_TYPE.GROUP]
+            self.assertEqual([g.name for g in edited_groups], GROUPS)
+            self.assertEqual([next(leaves(g.shapes)).name for g in edited_groups],
+                             [f"edited-part-{index}" for index in range(len(GROUPS))])
+            self.assertEqual(len(list(leaves(result.slides[0].shapes))), 176)
+
+    def test_furnace_example_has_editable_groups_and_readout(self):
+        scene = SCENE.parent.parent / "muffle-furnace" / "scene.json"
+        with tempfile.TemporaryDirectory() as work:
+            pptx, png = build(scene, work)
+            with Image.open(png) as preview:
+                self.assertEqual(preview.size, (800, 600))
+            shapes = Presentation(pptx).slides[0].shapes
+            self.assertEqual([s.name for s in shapes if s.shape_type == MSO_SHAPE_TYPE.GROUP], [
+                "Rear caster", "Front left caster", "Front right caster", "Housing and vents",
+                "Chamber and refractory frame", "Right door and insulation",
+                "Controller and switches",
+            ])
+            self.assertEqual(len(list(leaves(shapes))), 100)
+            self.assertEqual([s.text for s in leaves(shapes) if s.has_text_frame and s.text],
+                             ["8888", "8888"])
+
+    def test_primitives_emit_editable_paths_groups_and_transparency(self):
+        curve = [("M", (180, 45)), ("C", (215, 38), (182, 115), (223, 117))]
+        assembly = named_group(
+            "Assembly",
+            box_3d("Housing", (20, 30, 92, 90), (14, -9), ("#EAEEF0", "#C8D4DA", "#93ABB7")),
+            cylinder_3d("Vessel", (132, 28, 46, 80), 17, ("#ECF0F2", "#A8BFCA", "#75929F")),
+            control_panel("Controls", (30, 65, 77, 30),
+                          screen("Screen", (34, 69, 28, 16)),
+                          knob("Knob", 66, 69, 15), button("Button", 85, 69, 15, fill="#EEF3F5")),
+            caster("Caster", 28, 114, 12),
+            handle("Handle", [("M", (35, 43)), ("Q", (55, 25), (72, 43))], width=3),
+            tubing("Hose", curve),
+            glass("Shield", (129, 30, 50, 75), opacity=.35),
+            callout("Outlet", [("M", (223, 117)), ("L", (232, 112))], (233, 99, 51, 17), "Outlet"),
+        )
+        with tempfile.TemporaryDirectory() as work:
+            scene = Path(work) / "primitives.json"
+            scene.write_text(json.dumps({"version": 1, "canvas": [288, 170], "shapes": [assembly]}),
+                             encoding="utf-8")
+            pptx, png = build(scene, work)
+            slide = Presentation(pptx).slides[0]
+            group = slide.shapes[0]
+            self.assertEqual(group.name, "Assembly")
+            self.assertEqual(len(group.shapes), 8)
+            leaves_list = list(leaves(group.shapes))
+            self.assertFalse(any(s.shape_type == MSO_SHAPE_TYPE.PICTURE for s in leaves_list))
+            self.assertIn("Outlet", [s.text for s in leaves_list if s.has_text_frame and s.text])
+            for tag in ("a:cubicBezTo", "a:quadBezTo", "a:alpha"):
+                self.assertTrue(list(group._element.iter(qn(tag))))
+            shield = next(s for s in leaves_list if s.name == "Shield")
+            self.assertEqual(next(shield._element.iter(qn("a:alpha"))).get("val"), "35000")
+            with Image.open(png) as preview:
+                self.assertNotEqual(preview.getpixel((145, 65)), (206, 223, 230))
+
+    def test_muffle_furnace_reading_is_opt_in(self):
+        deck = Presentation()
+        blank = deck.slides.add_slide(deck.slide_layouts[6])
+        explicit = deck.slides.add_slide(deck.slide_layouts[6])
+        muffle_furnace(blank, 0.5, 0.5, 2, 2)
+        muffle_furnace(explicit, 0.5, 0.5, 2, 2, display="850 °C")
+        self.assertFalse([shape.text for shape in blank.shapes if shape.has_text_frame and shape.text])
+        self.assertIn("850 °C", [shape.text for shape in explicit.shapes if shape.has_text_frame])
+
+
+if __name__ == "__main__":
+    unittest.main()

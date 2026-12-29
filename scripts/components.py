@@ -262,7 +262,7 @@ def cold_press(slide, x, y, w, h, frame=MACHINE_BLUE, body=METAL):
 
 
 def muffle_furnace(slide, x, y, w, h, body=FURNACE_BODY,
-                   accent=HEAT_ORANGE, display="950 °C"):
+                   accent=HEAT_ORANGE, display=None):
     """Box / muffle furnace with glowing door window and controller."""
     ground_shadow(slide, x + w * 0.02, y + h * 0.94, w * 0.96, h * 0.06)
     # Feet.
