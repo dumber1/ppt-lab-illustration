@@ -5,7 +5,8 @@ description: >-
   experiments, with an initial focus on metallic materials preparation. Use for
   redrawing lab equipment photos or reference images as pseudo-3D shapes,
   illustrating instrument operating principles, or turning written experimental
-  procedures into editable preparation and workflow diagrams.
+  procedures into preparation and workflow diagrams. Preview the proposed figure
+  for approval before building the final editable PowerPoint.
 ---
 
 # PPT Lab Illustration
@@ -14,6 +15,24 @@ Build figures from native PowerPoint shapes, freeforms, lines, and editable
 text. Group and name meaningful parts so users can move a device as a unit or
 edit its parts. The first release prioritizes metallic materials preparation,
 especially powder metallurgy.
+
+## Select the material module
+
+Infer the material family from the user's stated material, composition,
+feedstock, and process. Prefer an explicit material designation over process
+keywords. For example, SPS is a process and can apply to several material
+families. Resolve the material module separately from the drawing mode.
+
+| Material module | Status and routing |
+| --- | --- |
+| Metals | Active. Use for metals, alloys, and metal-matrix composites such as Cu–Sn–Si powder metallurgy. Read the [drawing reference guide](references/drawing-references.md) for matching references. |
+| Other or mixed materials | Shared workflow until a dedicated module exists. Use the user's process and references. Apply the metal module only to stages where its components actually fit. |
+
+For a multi-material experiment, route by the matrix or by stage when the
+stages need distinct references. Ask about the material only if it remains
+ambiguous and changes the drawing or the needed references. Register future
+modules here with their trigger criteria and reference links, and load
+module-specific guidance only when the module is selected.
 
 ## Select the drawing mode
 
@@ -63,6 +82,23 @@ Treat repository examples as layout and drawing references. Match a device to
 its supplied photo or verified configuration before reusing geometry. Apply
 the style guide's page, title, shadow, and layout defaults only where they suit
 the intended placement, especially when the figure will sit inside a paper.
+
+## Preview and approve
+
+1. Produce one standalone image preview of the whole proposed figure at its
+   intended aspect ratio. Show the actual stage order, chosen equipment views,
+   material states, labels, arrows, and insets. Use the user's verified
+   parameters and omit optional unconfirmed values. A native-shape draft render
+   or an image mockup is suitable. Inspect the preview before showing it.
+2. Present the preview and call out assumptions that affect the science or
+   geometry. Ask whether to revise it or proceed with the formal editable
+   PowerPoint. Stop before generating or delivering the formal PPTX until the
+   user explicitly approves a specific preview. If the user requests changes
+   to the proposed figure, show the revised preview for approval.
+3. Carry the approved layout, shape relationships, and labels into the native
+   PowerPoint build. A rendered or generated mockup guides reconstruction.
+   Use editable PowerPoint objects for the final illustration; keep the
+   preview image external to the deck.
 
 ## Build and verify the PowerPoint
 
