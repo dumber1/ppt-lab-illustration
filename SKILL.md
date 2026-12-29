@@ -41,12 +41,7 @@ figure needs a redrawn instrument, a cutaway, or a testing inset.
 
 ### 1. Equipment redraw from a photo or image
 
-Identify the device silhouette and the visible assemblies that distinguish it.
-Rebuild the casing, supports, controls, and other relevant parts with native
-shapes. Use consistent face angles, gradients, and occlusion to suggest depth.
-Preserve identifying proportions and connections when visible. Follow the
-requested view or use the clearest view supported by the reference. Leave
-uncertain hidden geometry out unless the user supplies another view or explains it.
+Use the [equipment-redraw module](modules/equipment-redraw.md) for photo-based drawings. Show the original and redraw together and obtain approval before building native PowerPoint geometry.
 
 ### 2. Equipment principle and experimental setup
 
