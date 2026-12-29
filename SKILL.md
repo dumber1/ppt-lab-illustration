@@ -51,27 +51,18 @@ conditions, shared steps, or a return path need to be clear. Place each supplied
 parameter with its stage and preserve its unit. Ask about gaps only if they
 change the depicted sequence, structure, or scientific meaning.
 
-## Use the existing drawing references
+## Plan the figure and choose references
 
-Check the current workspace or a user-supplied asset folder for the source deck
-`仪器示意图.pptx` and the PNGs under `lab equipment/`. These paths describe the
-local collection layout. The reference files are optional inputs and may be
-outside the repository. Use the matching PNG to inspect the drawing and the
-corresponding slide in the source deck to inspect or adapt editable parts.
+Before drawing, identify the figure's purpose, the views that will make it
+clear, the verified stages and parameters, and the requested output size or
+language when provided. Read the [drawing reference guide](references/drawing-references.md)
+and inspect only the PNGs that match the planned views. The guide also defines
+when a missing detail needs a user question.
 
-| Local PNG | Where to look in the source deck | What to reference |
-| --- | --- | --- |
-| `lab equipment/HT-10001.png` | HT-1000 variants, slides 4–5 | Loading assembly, counterpart ball, disc, wear track, and motion or load arrows |
-| `lab equipment/SPS1.png` | SPS variants, slides 1–2 | Device schematic, upper and lower punches, die cutaway, and specimen |
-| `lab equipment/powder1.png` | Powder sheet, slide 6 | Powder piles, granular clusters, and platelet shapes |
-| `lab equipment/Flask1.png` | Glassware sheet, slide 3 | Beakers, flasks, liquid levels, and magnetic stirrer |
-
-Choose an asset by what it needs to explain. Adapt its labels, material state,
-geometry, and parameters to the current experiment. Use any original PPT shapes
-on a working copy and preserve the source deck. Keep PNGs as visual references
-or previews. If the collection is unavailable, use the provided reference and
-the repository component catalog. Rebuild a missing component when the available
-information supports it.
+Treat repository examples as layout and drawing references. Match a device to
+its supplied photo or verified configuration before reusing geometry. Apply
+the style guide's page, title, shadow, and layout defaults only where they suit
+the intended placement, especially when the figure will sit inside a paper.
 
 ## Build and verify the PowerPoint
 
@@ -91,7 +82,8 @@ information supports it.
 4. Render with `scripts/render_preview.py` and inspect the result. Check
    clipping, overlaps, labels, layering, contact and connection points, and arrow
    direction. Verify sample names, test conditions, and units against the input.
-   Fix issues and render again.
+   Compare silhouette, contact or assembly positions, and visual hierarchy against
+   the chosen references at the intended display size. Fix issues and render again.
 5. Deliver the editable PPTX and rendered PNG. State any unverified
    scientific detail or editability check that could not be performed.
 
