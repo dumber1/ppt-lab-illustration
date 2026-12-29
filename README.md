@@ -6,7 +6,7 @@
 
 ## 效果示例
 
-[圆润版马弗炉](examples/equipment-redraw/muffle-furnace/README.md)是 [equipment-redraw](modules/equipment-redraw.md) 的默认示例，提供原照、PowerPoint 导出预览和逐部件可编辑的 PPT。
+[圆润版马弗炉](examples/equipment-redraw/muffle-furnace/README.md)是 [equipment-redraw](modules/equipment-redraw.md) 的默认示例，提供原照、PowerPoint 导出预览和逐部件可编辑的 PPT。[开盖设备案例](examples/equipment-redraw/open-lid/README.md)可从同一份形状数据复跑生成 PPT 和 PNG，无需 LibreOffice。
 
 ![圆润版马弗炉预览](examples/equipment-redraw/muffle-furnace/preview.png)
 

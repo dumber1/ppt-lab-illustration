@@ -41,7 +41,7 @@ figure needs a redrawn instrument, a cutaway, or a testing inset.
 
 ### 1. Equipment redraw from a photo or image
 
-Use the [equipment-redraw module](modules/equipment-redraw.md) for photo-based drawings. Follow the module’s side-by-side review and approval workflow before finalizing the editable PowerPoint.
+Use the [equipment-redraw module](modules/equipment-redraw.md) for photo-based drawings. Follow the module’s review workflow. For scene-based redraws, generate the PNG directly from the scene and use an Office-rendered preview when available.
 
 ### 2. Equipment principle and experimental setup
 
@@ -112,7 +112,8 @@ for or accepts a generic schematic.
    parameters and omit optional unconfirmed values. A native-shape draft render
    or an image mockup is suitable. Inspect the preview before showing it.
 2. Present the preview and call out assumptions that affect the science or
-   geometry. Ask whether to revise it or proceed with the formal editable
+   geometry. For equipment redraws, use the module’s policy for approved scenes
+   and explicit requests for direct PPTX delivery. For other cases, ask whether to revise it or proceed with the formal editable
    PowerPoint. Stop before generating or delivering the formal PPTX until the
    user explicitly approves a specific preview. If the user requests changes
    to the proposed figure, show the revised preview for approval.
@@ -145,6 +146,6 @@ for or accepts a generic schematic.
    scientific detail or editability check that could not be performed.
 
 Install the Python dependencies with `pip install -r requirements.txt`.
-Preview rendering requires LibreOffice (`soffice`) and, for multi-slide decks,
-`pdftoppm`. If rendering dependencies are unavailable, deliver the PPTX and
-report the missing preview.
+Direct scene previews for equipment redraws use Pillow. The legacy PowerPoint
+renderer requires LibreOffice (`soffice`) and, for multi-slide decks, `pdftoppm`.
+If Office rendering is unavailable, report which preview was produced.
