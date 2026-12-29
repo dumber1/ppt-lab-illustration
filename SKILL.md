@@ -64,8 +64,11 @@ Extract the stages, material states, equipment, supplied parameters, and
 branching or merging relationships from the description. For a powder metallurgy
 workflow, typical objects include feedstock powders, mixing equipment, compaction
 or sintering equipment, and the resulting specimen. Include only the stages
-reported by the user. Use [the process-flow example](examples/example_process_flow.py)
-for a short linear sequence. Use grouped lanes or separate rows when parallel
+reported by the user. For a workflow with internal equipment views, use the
+[Cu–graphite example](examples/cu-graphite.md) to see how to record stages,
+assign native assets, and render an approval preview. The older
+[linear layout demo](examples/example_process_flow.py) illustrates spacing
+only; build the current stage sequence from the user's input. Use grouped lanes or separate rows when parallel
 conditions, shared steps, or a return path need to be clear. Place each supplied
 parameter with its stage and preserve its unit. Ask about gaps only if they
 change the depicted sequence, structure, or scientific meaning.
@@ -77,6 +80,13 @@ clear, the verified stages and parameters, and the requested output size or
 language when provided. Read the [drawing reference guide](references/drawing-references.md)
 and inspect only the PNGs that match the planned views. The guide also defines
 when a missing detail needs a user question.
+
+Check the guide for a matching editable asset before rebuilding a device.
+Reuse its named native group when the configuration and requested view match.
+Use its companion PNG only in a working preview. Keep a shared stage list
+with asset IDs, confirmed labels and geometry for preview and final assembly.
+For a solid specimen, use a solid primitive; the legacy sample_disc helper
+always draws a central hole.
 
 Treat repository examples as layout and drawing references. Match a device to
 its supplied photo or verified configuration before reusing geometry. Apply

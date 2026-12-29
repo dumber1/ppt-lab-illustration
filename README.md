@@ -6,6 +6,8 @@
 
 ## 效果示例
 
+[Cu–石墨制备流程](examples/cu-graphite.md)提供可复现的 PNG 预览。球磨罐和 SPS 模具均有[原生可编辑部件](references/drawing-references.md#native-powerpoint-assets)。
+
 原料粉末 → 预混 → V 型混料 → 冷压 → 烧结 → 试样，一页流程图：
 
 ![process flow example](examples/process_flow.png)

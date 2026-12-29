@@ -35,6 +35,20 @@ parameters, and sample shape. Without a matching reference, use the component
 catalog for generic shapes or redraw from the current input. The repository
 reference set has no verified stand-alone exterior for the SPS or HT-1000.
 
+## Native PowerPoint assets
+
+| Asset | Editable group | Preview | Provenance and use |
+| --- | --- | --- | --- |
+| [Ball-mill cutaway](../assets/editable/ball-mill-cutaway.pptx) | `ball-mill-cutaway` | [PNG](../assets/references/ball-mill-cutaway.png) | Source deck slide 7. Shows the vertical milling jar, media, feedstock, axis and rotation arrow. Adapt particle colors to the current feedstock. Use a different view for a different milling configuration. |
+| [SPS die cutaway](../assets/editable/sps-die-cutaway.pptx) | `sps-die-cutaway` | [PNG](../assets/references/sps-die-cutaway.png) | Source deck slide 1, central cutaway group. Shows upper and lower punches, exposed die, lining and specimen. Use only for a matching SPS configuration. |
+
+Open asset slide 1 and copy the named shape group into the target slide as
+editable PowerPoint shapes. The group can be expanded to edit the underlying
+parts. If automating the copy, check that the native object hierarchy survives
+the transfer. For layout previews, use the companion PNG. The
+[Cu–graphite example](../examples/cu-graphite.md) demonstrates the two assets
+in the same process sequence.
+
 ## When to ask the user
 
 - Use the view already specified or clearly implied by the request. For a

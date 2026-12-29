@@ -1,0 +1,10 @@
+{
+  "title": "Cu–石墨块体制备流程",
+  "stages": [
+    {"kind": "weigh", "title": "称粉末", "caption": "Cu 粉、石墨粉分别称量"},
+    {"kind": "mix", "title": "混粉", "caption": "Cu 粉与石墨粉混合"},
+    {"kind": "asset", "title": "球磨", "caption": "球磨罐剖面", "asset": "ball-mill-cutaway"},
+    {"kind": "asset", "title": "SPS 烧结", "caption": "压头与模具剖切", "asset": "sps-die-cutaway"},
+    {"kind": "block", "title": "获得块体", "caption": "Cu–石墨块体"}
+  ]
+}
