@@ -2,9 +2,9 @@
 
 这是一台带上翻防护盖、工作腔和四个可见罐位的设备。照片未确认具体型号和传动结构。
 
-| 原照 | 已审阅的 PowerPoint 导出图 |
+| 原照 | 更新后的 PowerPoint 导出图 |
 | --- | --- |
-| ![原照](original.png) | ![PowerPoint 导出图](approved-powerpoint.png) |
+| ![原照](original.png) | ![PowerPoint 导出图](preview.png) |
 
 ## 分析记录
 
@@ -24,7 +24,7 @@
 python scripts/render_equipment_redraw.py examples/equipment-redraw/open-lid/scene.json --out-dir build/open-lid
 ```
 
-命令生成 `scene.pptx` 和 `scene.png`。PNG 用同一份几何数据直接绘制，无需 LibreOffice 或 PowerPoint。上表右图是已审阅版从 PowerPoint 实际导出的效果，可用作视觉基准。两种渲染在抗锯齿和笔画边缘上可能略有差异。
+命令生成 `scene.pptx` 和 `scene.png`。PNG 用同一份几何数据直接绘制，无需 LibreOffice 或 PowerPoint。上表右图是更新版从 PowerPoint 实际导出的效果，可用作视觉基准。两种渲染在抗锯齿和笔画边缘上可能略有差异。此版用连续的色面表现夹具立柱、护板和压紧横梁，移除了立柱装饰细线。
 
 [场景数据](scene.json)的坐标以画布左上角为原点，单位是像素。数组按从后到前绘制。带 `children` 的节点是组，叶子节点是椭圆或以 `M/L/C/Z` 描述的单轮廓自由形。每个曲线段使用两个控制点和一个终点。PPT 中的椭圆和贝塞尔路径均保留为原生对象。
 
