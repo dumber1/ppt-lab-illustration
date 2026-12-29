@@ -85,6 +85,22 @@ the intended placement, especially when the figure will sit inside a paper.
 
 ## Preview and approve
 
+Before previewing, map each equipment or material drawing to the actual
+source image region, editable source object, or explicit user description
+that supports it. Open each selected image and inspect the relevant region.
+Keep the reference's visible silhouette, camera angle when useful, key
+assemblies, and contact or connection points. If using image generation for a
+mockup, pass the actual selected images as inputs and compare the result to
+them. When a reference-driven render drifts, redraw from the reference using
+native geometry or reuse the supplied editable source. A text-only image
+generation prompt does not fulfill a reference-based redraw.
+
+If equipment references are missing, identify only the missing stages. Ask for
+a photo or editable source when the requested figure must match the real
+equipment. For an interim layout, use clearly labeled stage placeholders or
+show only the supported parts. Use generic machines only when the user asks
+for or accepts a generic schematic.
+
 1. Produce one standalone image preview of the whole proposed figure at its
    intended aspect ratio. Show the actual stage order, chosen equipment views,
    material states, labels, arrows, and insets. Use the user's verified
