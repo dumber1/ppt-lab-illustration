@@ -24,7 +24,8 @@ def box(value, size):
 
 
 def pixels(image):
-    return [pixel[:3] for pixel in image.getdata() if pixel[3] >= 128]
+    rgba = image.tobytes()
+    return [tuple(rgba[i:i + 3]) for i in range(0, len(rgba), 4) if rgba[i + 3] >= 128]
 
 
 def quantize(colors):
