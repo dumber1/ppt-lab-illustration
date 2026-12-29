@@ -6,15 +6,18 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.oxml.ns import qn
+from pptx.util import Inches, Mm
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from components import muffle_furnace
-from render_equipment_redraw import build
+from render_equipment_redraw import build, place_scene
+from sample_equipment_palette import extract
+from inspect_equipment_photo import comparison, grid_preview
 from redraw_primitives import (
     box_3d, button, callout, caster, control_panel, cylinder_3d, glass,
     handle, knob, named_group, screen, tubing,
@@ -53,7 +56,7 @@ class EquipmentRedrawTest(unittest.TestCase):
             slide = deck.slides[0]
             groups = [shape for shape in slide.shapes if shape.shape_type == MSO_SHAPE_TYPE.GROUP]
             self.assertEqual([group.name for group in groups], GROUPS)
-            self.assertEqual(len(list(leaves(slide.shapes))), 176)
+            self.assertEqual(len(list(leaves(slide.shapes))), 172)
             self.assertGreater(sum(len(list(shape._element.iter(qn("a:cubicBezTo"))))
                                    for shape in leaves(slide.shapes)), 0)
             for shape in leaves(slide.shapes):
@@ -79,7 +82,7 @@ class EquipmentRedrawTest(unittest.TestCase):
             self.assertEqual([g.name for g in edited_groups], GROUPS)
             self.assertEqual([next(leaves(g.shapes)).name for g in edited_groups],
                              [f"edited-part-{index}" for index in range(len(GROUPS))])
-            self.assertEqual(len(list(leaves(result.slides[0].shapes))), 176)
+            self.assertEqual(len(list(leaves(result.slides[0].shapes))), 172)
 
     def test_furnace_example_has_editable_groups_and_readout(self):
         scene = SCENE.parent.parent / "muffle-furnace" / "scene.json"
@@ -130,6 +133,55 @@ class EquipmentRedrawTest(unittest.TestCase):
             self.assertEqual(next(shield._element.iter(qn("a:alpha"))).get("val"), "35000")
             with Image.open(png) as preview:
                 self.assertNotEqual(preview.getpixel((145, 65)), (206, 223, 230))
+
+    def test_photo_measure_palette_and_comparison(self):
+        image = Image.new("RGBA", (160, 120), "white")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((20, 20, 139, 99), fill="#A2B8C5")
+        draw.rectangle((34, 45, 103, 70), fill="#435865")
+        draw.rectangle((111, 45, 129, 62), fill="#B74938")
+        regions = {
+            "bounds": [20,20,140,100],
+            "parts": {"screen": [34,45,104,71]},
+            "samples": {"panel": [34,45,104,71], "accent": [111,45,130,63]},
+        }
+        palette = extract(image, regions)
+        self.assertEqual(palette["body"]["base"], "#A2B8C5")
+        self.assertEqual(palette["panel"]["base"], "#435865")
+        self.assertEqual(palette["accent"]["base"], "#B74938")
+        self.assertEqual(palette, extract(image, regions))
+        grid, report = grid_preview(image, regions, None, 24, 10)
+        self.assertEqual(grid.size, image.size)
+        self.assertEqual(report["aspect_width_over_height"], 1.5)
+        self.assertEqual(report["parts"]["screen"]["size_fraction"], [0.5833,0.325])
+        pair, overlay, review = comparison(image, image, None, None, 24, 160)
+        self.assertEqual(pair.size, (332, 188))
+        self.assertEqual(overlay.size, (160, 160))
+        self.assertEqual(review["silhouette_iou"], 1)
+        draw.point((0,0), fill="#47596D")
+        _, overlay, review = comparison(image, image, None, None, 24, 160)
+        self.assertIsNone(overlay)
+        self.assertIn("overlay_unavailable", review)
+
+    def test_paper_presets_and_scene_placement(self):
+        with tempfile.TemporaryDirectory() as work:
+            for preset, width in [("single-column",85),("double-column",180)]:
+                path, _ = build(SCENE, work, preset=preset)
+                deck = Presentation(path)
+                self.assertEqual(deck.slide_width, Mm(width))
+                self.assertEqual(deck.slide_height, Mm(width))
+                self.assertEqual(len(deck.slides[0].shapes),1)
+                self.assertEqual(len(list(leaves(deck.slides[0].shapes))),172)
+        deck = Presentation()
+        slide = deck.slides.add_slide(deck.slide_layouts[6])
+        muffle_furnace(slide, .1, .1, 2, 2)
+        equipment = place_scene(slide, SCENE, 3, 1, 4, 2, name="Workflow equipment")
+        self.assertEqual(equipment.name,"Workflow equipment")
+        self.assertEqual((equipment.left,equipment.top), (Inches(4),Inches(1)))
+        self.assertEqual((equipment.width,equipment.height),(Inches(2),Inches(2)))
+        self.assertEqual(len(list(leaves(equipment.shapes))),172)
+        ids = [s.shape_id for s in leaves(slide.shapes)]
+        self.assertEqual(ids, list(dict.fromkeys(ids)))
 
     def test_muffle_furnace_reading_is_opt_in(self):
         deck = Presentation()

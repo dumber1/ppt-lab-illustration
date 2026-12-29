@@ -14,7 +14,9 @@ default. If the user requests a squarer view, correct obvious camera distortion
 consistently across shared axes and disclose the change. Avoid inferring hidden
 geometry or using pixel measurements as physical dimensions.
 
-Record a short analysis before drawing:
+Run the [photo analysis commands](photo-analysis.md) to sample the palette, map
+projected proportions, and prepare review overlays. Record a short analysis
+before drawing:
 
 | Field | Record |
 | --- | --- |
@@ -39,7 +41,7 @@ controls need to be read at enlargement and the source supports them.
   the visible overlap.
 - Use the approved rounded style: restrained local color differences, selective
   thin outlines, rounded corners where appropriate, and a weak optional ground
-  shadow. Use fill contrast to distinguish adjacent planes. Apply a common
+  shadow. Use fill contrast to distinguish adjacent planes. Where a boundary needs a stroke, start at 1 scene pixel; use heavier strokes only when the stroke depicts a physical part such as a hose. Apply a common
   lighting direction within the same illustration.
 - Trace visible cables along their supported route with a stroked curve.
   For transparent material, keep the visible rim, show only the structures

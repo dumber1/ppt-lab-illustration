@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from itertools import count
+from pptx.util import Inches, Mm
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +15,7 @@ from pptx.oxml.xmlchemy import OxmlElement
 
 EMU_PER_PIXEL = 11430
 PREVIEW_SCALE = 3
+PAPER_WIDTH_MM = {'single-column': 85, 'double-column': 180}
 PATH_TOKEN = re.compile(r"[MLCQZ]|-?\d+(?:\.\d+)?")
 PATH_COMMANDS = {"M": (1, "moveTo"), "L": (1, "lnTo"), "C": (3, "cubicBezTo"), "Q": (2, "quadBezTo"), "Z": (0, "close")}
 
@@ -185,18 +187,57 @@ def add_native_node(parent, node, ids):
         color_fill(element(props, "a:ln"), None)
 
 
-def draw_pptx(canvas, nodes, output):
+def draw_pptx(canvas, nodes, output, preset=None):
     deck = Presentation()
-    deck.slide_width, deck.slide_height = map(emu, canvas)
+    width, height = map(emu, canvas)
+    if preset:
+        width = Mm(PAPER_WIDTH_MM[preset])
+        height = round(width * canvas[1] / canvas[0])
+    deck.slide_width, deck.slide_height = width, height
     slide = deck.slides.add_slide(deck.slide_layouts[6])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = RGBColor.from_string("FFFFFF")
     # Curves and nested groups use native DrawingML geometry in the slide tree.
     tree = slide.shapes._spTree
     ids = count(2)
-    for node in nodes:
-        add_native_node(tree, node, ids)
+    if preset:
+        add_scene_group(slide, "Equipment", nodes, canvas, (0, 0, width, height))
+    else:
+        for node in nodes:
+            add_native_node(tree, node, ids)
     deck.save(output)
+
+
+def add_scene_group(slide, name, nodes, canvas, target):
+    left, top, width, height = target
+    scale = min(width / canvas[0], height / canvas[1])
+    w, h = round(canvas[0] * scale), round(canvas[1] * scale)
+    group = slide.shapes.add_group_shape()
+    group.name = name
+    ids = count(slide.shapes._spTree.max_shape_id + 1)
+    for node in nodes:
+        add_native_node(group._element, node, ids)
+    transform = group._element.grpSpPr.xfrm
+    transform.off.x = left + (width-w)//2
+    transform.off.y = top + (height-h)//2
+    transform.ext.cx, transform.ext.cy = w, h
+    transform.chOff.x, transform.chOff.y = 0, 0
+    transform.chExt.cx, transform.chExt.cy = map(emu, canvas)
+    # Text sizes and stroke widths are independent of child coordinates in Office.
+    # Scale their font/line attributes explicitly when the scene is reduced.
+    for item in group._element.xpath(".//a:rPr[@sz] | .//a:ln[@w]"):
+        attr = "sz" if item.get("sz") is not None else "w"
+        item.set(attr, str(max(1, round(int(item.get(attr)) * scale / EMU_PER_PIXEL))))
+    return group
+
+
+def place_scene(slide, scene_path, x, y, w, h, *, name=None):
+    """Place a redraw in an existing workflow slide, using dimensions in inches."""
+    if w <= 0 or h <= 0:
+        raise ValueError("Placement width and height must be positive")
+    canvas, nodes = load_scene(scene_path)
+    return add_scene_group(slide, name or Path(scene_path).stem, nodes, canvas,
+                           tuple(map(Inches, (x,y,w,h))))
 
 
 def sample_curve(start, controls):
@@ -276,7 +317,7 @@ def draw_png(canvas, nodes, output):
     image.resize(canvas, Image.Resampling.LANCZOS).save(output)
 
 
-def build(scene_path, out_dir):
+def load_scene(scene_path):
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     if scene.get("version") != 1:
         raise ValueError("Unsupported equipment redraw scene version")
@@ -290,10 +331,15 @@ def build(scene_path, out_dir):
         left, top, right, bottom = node.box
         if left < 0 or top < 0 or right > canvas[0] or bottom > canvas[1]:
             raise ValueError(f"Shape is outside the canvas: {node.name}")
+    return canvas, nodes
+
+
+def build(scene_path, out_dir, *, preset=None):
+    canvas, nodes = load_scene(scene_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     pptx_path, png_path = (out_dir / f"{Path(scene_path).stem}.{suffix}" for suffix in ("pptx", "png"))
-    draw_pptx(canvas, nodes, pptx_path)
+    draw_pptx(canvas, nodes, pptx_path, preset)
     draw_png(canvas, nodes, png_path)
     return pptx_path, png_path
 
@@ -302,8 +348,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scene", type=Path)
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--preset", choices=PAPER_WIDTH_MM, help="Set paper figure width while keeping the scene aspect ratio")
     args = parser.parse_args()
-    pptx_path, png_path = build(args.scene, args.out_dir)
+    pptx_path, png_path = build(args.scene, args.out_dir, preset=args.preset)
     print(pptx_path)
     print(png_path)
 

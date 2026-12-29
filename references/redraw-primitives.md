@@ -38,3 +38,27 @@ A `children` array defines a named group, which becomes a native PowerPoint
 group. Nest it when an assembly such as a vessel and its clamp should move
 together while retaining independent subgroups. The renderer checks canvas
 bounds and keeps the geometry, not a picture, in the slide.
+
+## Reuse in workflow figures
+
+Use photo-derived scenes for specific equipment whose shape or port layout
+matters. Use the existing `scripts/components.py` functions for generic
+equipment icons in established workflows. Both paths produce native objects
+and can be used on the same slide:
+
+```python
+from render_equipment_redraw import place_scene
+
+equipment = place_scene(slide, "build/benchtop-reactor/scene.json",
+                        x=2, y=1, w=3, h=3, name="Reactor")
+```
+
+The placement bounds are in inches. The scene is centered and fitted without
+stretching, and the returned group keeps its editable subgroups. Use source
+scenes sized to their intended icon appearance, particularly when the scene
+includes labels or very thin lines.
+
+For standalone paper figures, pass `--preset single-column` (85 mm wide) or
+`--preset double-column` (180 mm). Both presets preserve the scene aspect
+ratio and set the PPT page width. Check your journal's exact column widths
+when they differ. The review PNG uses the scene pixel dimensions.
