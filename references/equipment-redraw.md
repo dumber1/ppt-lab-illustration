@@ -75,10 +75,14 @@ PNG for the user to inspect.
 
 ### Photo comparison checklist
 
+Run the full [journal figure and anti-AI checklist](de-ai-flavor.md) before sign-off.
+
 - [ ] After scaling to the same height, the overall width and silhouette match the source.
 - [ ] Mark and compare the main anchors in both views: hinges, opening, panel, supports, and contact points.
 - [ ] Confirm the number and relative exposure of visible assemblies; do not give hidden parts more exposure than in the photo.
 - [ ] Check that omitted labels, reflections, or fasteners do not change interpretation.
+- [ ] **Information layer complete.** Verify the title, English component labels, leader endpoints, any confirmed parameters, and legibility at 85 mm.
+- [ ] **Decorative elements cleared.** Check that every element has a structural or explanatory purpose and that auxiliary grids and guides are absent.
 - [ ] Open the selection pane or inspect the native slide tree and check meaningful names, independent subgroups, and the absence of rasterized illustration parts.
 
 Use the [geometry primitives](redraw-primitives.md) for recurring forms and custom

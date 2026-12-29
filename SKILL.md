@@ -42,6 +42,7 @@ figure needs a redrawn instrument, a cutaway, or a testing inset.
 ### 1. Equipment redraw from a photo or image
 
 Use the [equipment-redraw module](modules/equipment-redraw.md) for photo-based drawings. Follow the module’s review workflow. For scene-based redraws, generate the PNG directly from the scene and use an Office-rendered preview when available.
+Finished redraws must pass the [journal figure and anti-AI self-check](references/de-ai-flavor.md).
 
 ### 2. Equipment principle and experimental setup
 
@@ -65,7 +66,8 @@ assign native assets, and render an approval preview. The older
 [linear layout demo](examples/example_process_flow.py) illustrates spacing
 only; build the current stage sequence from the user's input. Use grouped lanes or separate rows when parallel
 conditions, shared steps, or a return path need to be clear. Place each supplied
-parameter with its stage and preserve its unit. Ask about gaps only if they
+parameter with its stage and preserve its unit. Finished workflow figures must
+also pass the [journal figure and anti-AI self-check](references/de-ai-flavor.md). Ask about gaps only if they
 change the depicted sequence, structure, or scientific meaning.
 
 ## Plan the figure and choose references

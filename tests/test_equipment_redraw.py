@@ -1,5 +1,7 @@
 import hashlib
 import json
+import re
+import runpy
 import sys
 import tempfile
 import unittest
@@ -24,6 +26,7 @@ from redraw_primitives import (
 )
 
 SCENE = ROOT / "examples" / "equipment-redraw" / "open-lid" / "scene.json"
+ANNOTATIONS = "Figure annotations"
 GROUPS = ["机座", "翻盖", "转盘", "后左罐及夹具", "后右罐及夹具", "前左罐及夹具", "前右罐及夹具"]
 
 
@@ -43,7 +46,7 @@ class EquipmentRedrawTest(unittest.TestCase):
             self.assertEqual(hashlib.sha256(png.read_bytes()).digest(),
                              hashlib.sha256(png_repeat.read_bytes()).digest())
             with Image.open(png) as preview:
-                self.assertEqual(preview.size, (800, 800))
+                self.assertEqual(preview.size, (920, 854))
                 self.assertIsNotNone(preview.getbbox())
                 self.assertLess(min(lo for lo, _ in preview.getextrema()), 150)
             with ZipFile(pptx) as deck_zip, ZipFile(pptx_repeat) as repeat_zip:
@@ -54,13 +57,14 @@ class EquipmentRedrawTest(unittest.TestCase):
 
             deck = Presentation(pptx)
             slide = deck.slides[0]
-            groups = [shape for shape in slide.shapes if shape.shape_type == MSO_SHAPE_TYPE.GROUP]
+            groups = [shape for shape in slide.shapes if shape.shape_type == MSO_SHAPE_TYPE.GROUP
+                      and shape.name != ANNOTATIONS]
             self.assertEqual([group.name for group in groups], GROUPS)
-            self.assertEqual(len(list(leaves(slide.shapes))), 172)
+            self.assertEqual(len(list(leaves(slide.shapes))), 187)
             self.assertGreater(sum(len(list(shape._element.iter(qn("a:cubicBezTo"))))
                                    for shape in leaves(slide.shapes)), 0)
             for shape in leaves(slide.shapes):
-                self.assertIn(shape.shape_type, (MSO_SHAPE_TYPE.AUTO_SHAPE, MSO_SHAPE_TYPE.FREEFORM))
+                self.assertIn(shape.shape_type, (MSO_SHAPE_TYPE.AUTO_SHAPE, MSO_SHAPE_TYPE.FREEFORM, MSO_SHAPE_TYPE.TEXT_BOX))
                 self.assertGreaterEqual(shape.left, 0)
                 self.assertGreaterEqual(shape.top, 0)
                 self.assertLessEqual(shape.left + shape.width, deck.slide_width)
@@ -78,27 +82,29 @@ class EquipmentRedrawTest(unittest.TestCase):
                 parts[0].left += 120
             deck.save(edited)
             result = Presentation(edited)
-            edited_groups = [s for s in result.slides[0].shapes if s.shape_type == MSO_SHAPE_TYPE.GROUP]
+            edited_groups = [s for s in result.slides[0].shapes if s.shape_type == MSO_SHAPE_TYPE.GROUP
+                             and s.name != ANNOTATIONS]
             self.assertEqual([g.name for g in edited_groups], GROUPS)
             self.assertEqual([next(leaves(g.shapes)).name for g in edited_groups],
                              [f"edited-part-{index}" for index in range(len(GROUPS))])
-            self.assertEqual(len(list(leaves(result.slides[0].shapes))), 172)
+            self.assertEqual(len(list(leaves(result.slides[0].shapes))), 187)
 
-    def test_furnace_example_has_editable_groups_and_readout(self):
+    def test_furnace_example_has_editable_groups_and_unreadable_display_is_blank(self):
         scene = SCENE.parent.parent / "muffle-furnace" / "scene.json"
         with tempfile.TemporaryDirectory() as work:
             pptx, png = build(scene, work)
             with Image.open(png) as preview:
-                self.assertEqual(preview.size, (800, 600))
+                self.assertEqual(preview.size, (920, 640))
             shapes = Presentation(pptx).slides[0].shapes
             self.assertEqual([s.name for s in shapes if s.shape_type == MSO_SHAPE_TYPE.GROUP], [
                 "Rear caster", "Front left caster", "Front right caster", "Housing and vents",
                 "Chamber and refractory frame", "Right door and insulation",
-                "Controller and switches",
+                "Controller and switches", ANNOTATIONS,
             ])
-            self.assertEqual(len(list(leaves(shapes))), 100)
+            self.assertEqual(len(list(leaves(shapes))), 104)
             self.assertEqual([s.text for s in leaves(shapes) if s.has_text_frame and s.text],
-                             ["8888", "8888"])
+                             ["Vent slots", "Chamber", "Insulated door", "Control panel",
+                              "Casters", "Muffle furnace"])
 
     def test_primitives_emit_editable_paths_groups_and_transparency(self):
         curve = [("M", (180, 45)), ("C", (215, 38), (182, 115), (223, 117))]
@@ -169,19 +175,66 @@ class EquipmentRedrawTest(unittest.TestCase):
                 path, _ = build(SCENE, work, preset=preset)
                 deck = Presentation(path)
                 self.assertEqual(deck.slide_width, Mm(width))
-                self.assertEqual(deck.slide_height, Mm(width))
+                self.assertEqual(deck.slide_height, round(Mm(width)*854/920))
                 self.assertEqual(len(deck.slides[0].shapes),1)
-                self.assertEqual(len(list(leaves(deck.slides[0].shapes))),172)
+                self.assertEqual(len(list(leaves(deck.slides[0].shapes))),187)
         deck = Presentation()
         slide = deck.slides.add_slide(deck.slide_layouts[6])
         muffle_furnace(slide, .1, .1, 2, 2)
         equipment = place_scene(slide, SCENE, 3, 1, 4, 2, name="Workflow equipment")
         self.assertEqual(equipment.name,"Workflow equipment")
-        self.assertEqual((equipment.left,equipment.top), (Inches(4),Inches(1)))
-        self.assertEqual((equipment.width,equipment.height),(Inches(2),Inches(2)))
-        self.assertEqual(len(list(leaves(equipment.shapes))),172)
+        expected_width = round(Inches(2)*920/854)
+        self.assertEqual((equipment.left,equipment.top), (Inches(3)+(Inches(4)-expected_width)//2, Inches(1)))
+        self.assertEqual((equipment.width,equipment.height),(expected_width,Inches(2)))
+        self.assertEqual(len(list(leaves(equipment.shapes))),187)
         ids = [s.shape_id for s in leaves(slide.shapes)]
         self.assertEqual(ids, list(dict.fromkeys(ids)))
+
+    def test_journal_examples_have_native_leaders_and_no_auxiliary_shapes(self):
+        base = SCENE.parent.parent
+        sources = {
+            "muffle-furnace": json.loads((base/"muffle-furnace"/"scene.json").read_text(encoding="utf-8")),
+            "open-lid": json.loads(SCENE.read_text(encoding="utf-8")),
+            "benchtop-reactor": runpy.run_path(str(base/"benchtop-reactor"/"build.py"))["reactor"](),
+        }
+        expected = {
+            "muffle-furnace": ("Muffle furnace", {"Vent slots", "Chamber", "Insulated door", "Control panel", "Casters"}),
+            "open-lid": ("Open-lid vessel assembly", {"Hinged lid", "Base", "Jar clamp", "Vessel", "Turntable"}),
+            "benchtop-reactor": ("Benchtop reactor", {"Drive housing", "Tubing", "Controller", "Side ports", "Vessel", "Catch tray"}),
+        }
+        auxiliary = re.compile(r"\b(?:grid|guide|auxiliary|construction|alignment)\b|网格|辅助线|参考线", re.I)
+
+        def assert_clean(nodes):
+            for node in nodes:
+                self.assertIsNone(auxiliary.search(node["name"]), node["name"])
+                self.assertNotIn(node.get("role"), {"guide", "grid", "construction", "alignment"})
+                assert_clean(node.get("children", ()))
+
+        with tempfile.TemporaryDirectory() as work:
+            for name, scene in sources.items():
+                with self.subTest(example=name):
+                    assert_clean(scene["shapes"])
+                    path = Path(work) / f"{name}.json"
+                    path.write_text(json.dumps(scene), encoding="utf-8")
+                    pptx, _ = build(path, work, preset="single-column")
+                    deck = Presentation(pptx)
+                    self.assertEqual(deck.slide_width, Mm(85))
+                    page = deck.slides[0].shapes[0]
+                    annotations = next(shape for shape in page.shapes if shape.name == ANNOTATIONS)
+                    title, labels = expected[name]
+                    self.assertEqual(next(shape.text for shape in annotations.shapes
+                                          if shape.name == "Figure title"), title)
+                    callouts = [shape for shape in annotations.shapes if shape.shape_type == MSO_SHAPE_TYPE.GROUP]
+                    self.assertEqual({shape.name for shape in callouts}, labels)
+                    for group in callouts:
+                        parts = {shape.name: shape for shape in group.shapes}
+                        self.assertEqual(set(parts), {"Anchor", "Leader", "Label"})
+                        self.assertEqual(parts["Leader"].shape_type, MSO_SHAPE_TYPE.FREEFORM)
+                        self.assertTrue(parts["Leader"]._element.xpath(".//a:lnTo"))
+                        self.assertEqual(parts["Label"].text, group.name)
+                        run = parts["Label"].text_frame.paragraphs[0].runs[0]
+                        self.assertEqual(run.font.name, "Arial")
+                        self.assertGreaterEqual(run.font.size.pt, 7)
 
     def test_muffle_furnace_reading_is_opt_in(self):
         deck = Presentation()
